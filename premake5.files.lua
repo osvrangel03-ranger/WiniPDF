@@ -878,6 +878,7 @@ end
 
 function gui_files()
   files_in_dir("src/gui", {
+    "Compositor.*",
     "DocumentView.h",
     "Gfx.h",
     "Gfx_win.cpp",

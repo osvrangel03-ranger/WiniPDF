@@ -1396,7 +1396,13 @@ const globalPrefs: Field[] = [
     "UseMica",
     Bool,
     false,
-    "EXPERIMENTAL, OFF by default: enable Windows 11 Mica backdrop (DWMWA_SYSTEMBACKDROP_TYPE) via darkmodelib. Requires Windows 11 22H2+; app chrome must paint transparency (currently opaque — enable only for testing).",
+    "EXPERIMENTAL, OFF by default: enable Windows 11 Mica backdrop (DWMWA_SYSTEMBACKDROP_TYPE) via darkmodelib. Requires Windows 11 22H2+; app chrome must paint transparency (currently opaque - enable only for testing).",
+  ).ver("3.7"),
+  field(
+    "UseCompositor",
+    Bool,
+    false,
+    "EXPERIMENTAL, OFF by default: paint the window through D3D11 and DirectComposition so DWM's Mica shows behind the chrome. Requires Windows 11 22H2+ and the document canvas presented as a bitmap.",
   ).ver("3.7"),
   field(
     "TocDy",
