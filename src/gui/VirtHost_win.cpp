@@ -11,6 +11,7 @@
 #include "gui/VirtCtrl.h"
 #include "gui/PlatformFont.h"
 #include "gui/VirtHost.h"
+#include "gui/Compositor.h"
 
 // the class names we have already registered. They are string literals that
 // live for the whole run, so keeping the pointers is fine
@@ -69,6 +70,12 @@ static void PaintHost(VirtHost* host, HWND hwnd) {
             host->onPaint.Call(&ev);
         }
         delete gfx;
+    }
+    // WiniPDF: con el compositor este host no tiene superficie visible; el
+    // frame presenta su ultimo bitmap.
+    if (CompositorCaptureHost(hwnd, memDC, rc)) {
+        EndPaint(hwnd, &ps);
+        return;
     }
     // An RTL host (WS_EX_LAYOUTRTL) hands out a mirrored hdc, which would flip
     // the buffer as a whole on the blit - reversing every glyph and putting the

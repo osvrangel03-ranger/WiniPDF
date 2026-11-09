@@ -1401,8 +1401,8 @@ const globalPrefs: Field[] = [
   field(
     "UseCompositor",
     Bool,
-    false,
-    "EXPERIMENTAL, OFF by default: paint the window through D3D11 and DirectComposition so DWM's Mica shows behind the chrome. Requires Windows 11 22H2+ and the document canvas presented as a bitmap.",
+    true,
+    "Paint the window through D3D11 and DirectComposition so DWM's Mica shows behind the chrome. Requires Windows 11 22H2+; falls back to the classic path elsewhere or if the engine can't start.",
   ).ver("3.7"),
   field(
     "TocDy",

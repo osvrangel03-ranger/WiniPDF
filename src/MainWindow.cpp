@@ -37,6 +37,7 @@
 #include "AIChatCommon.h"
 #include "AIChatPanel.h"
 #include "MainWindow.h"
+#include "gui/Compositor.h"
 #include "SelectionToolbar.h"
 #include "FindBar.h"
 #include "FindWindow.h"
@@ -101,6 +102,10 @@ void CreateMovePatternLazy(MainWindow* win) {
 }
 
 MainWindow::~MainWindow() {
+    delete compBuffer;
+    compBuffer = nullptr;
+    delete compositor;
+    compositor = nullptr;
     KillTimer(hwndCanvas, kSmoothScrollTimerID);
     if (scrollAnimHiResTimer) {
         timeEndPeriod(1);

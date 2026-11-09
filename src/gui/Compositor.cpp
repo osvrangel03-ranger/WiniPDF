@@ -90,7 +90,7 @@ struct Compositor::Impl {
     bool CreateSwapChain();
     bool CreateComposition();
     bool CreateD2D();
-    void ApplyWindowMaterial();
+    void ApplyWindowMaterial(bool dark);
 };
 
 bool Compositor::Impl::CreateDevice(HWND hwnd) {
@@ -244,15 +244,19 @@ bool Compositor::Impl::BindTarget() {
 // transparentes del swapchain. Requiere Windows 11 22H2 o posterior; en
 // versiones anteriores el HRESULT falla y la ventana se queda con el color que
 // pinte el llamador.
-void Compositor::Impl::ApplyWindowMaterial() {
-    BOOL dark = TRUE;
-    HRESULT hrDark = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
+void Compositor::Impl::ApplyWindowMaterial(bool dark) {
+    BOOL darkFlag = dark ? TRUE : FALSE;
+    HRESULT hrDark = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &darkFlag, sizeof(darkFlag));
     int corner = 2; // DWMWCP_ROUND
     HRESULT hrCorner = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
+    // El backdrop de DWM se aplica al marco; con el marco propio (NCCALCSIZE=0)
+    // hay que extenderlo al cliente para que el material quede detras del chrome.
+    MARGINS margins = {-1, -1, -1, -1};
+    HRESULT hrFrame = DwmExtendFrameIntoClientArea(hwnd, &margins);
     int backdrop = DWMSBT_MAINWINDOW;
     HRESULT hrMica = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, &backdrop, sizeof(backdrop));
-    logf("Compositor: DWM dark 0x%08x corner 0x%08x mica 0x%08x\n", (unsigned)hrDark, (unsigned)hrCorner,
-         (unsigned)hrMica);
+    logf("Compositor: DWM dark 0x%08x corner 0x%08x frame 0x%08x mica 0x%08x\n", (unsigned)hrDark, (unsigned)hrCorner,
+         (unsigned)hrFrame, (unsigned)hrMica);
 }
 
 bool Compositor::Create(HWND hwnd) {
@@ -263,7 +267,7 @@ bool Compositor::Create(HWND hwnd) {
         Destroy();
         return false;
     }
-    impl->ApplyWindowMaterial();
+    impl->ApplyWindowMaterial(true);
     impl->ready = true;
     return true;
 }
@@ -288,6 +292,28 @@ void Compositor::Destroy() {
 
 bool Compositor::IsReady() const {
     return impl && impl->ready;
+}
+
+// Mica necesita Windows 11 22H2 (build 22621) o posterior.
+bool CompositorIsSupported() {
+    typedef LONG(WINAPI * Sig_RtlGetVersion)(PRTL_OSVERSIONINFOW);
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    auto getVersion = LoadProc<Sig_RtlGetVersion>(ntdll, "RtlGetVersion");
+    if (!getVersion) {
+        return false;
+    }
+    RTL_OSVERSIONINFOW vi = {};
+    vi.dwOSVersionInfoSize = sizeof(vi);
+    if (getVersion(&vi) != 0) {
+        return false;
+    }
+    return vi.dwMajorVersion >= 10 && vi.dwBuildNumber >= 22621;
+}
+
+void Compositor::ApplyMaterial(bool dark) {
+    if (IsReady()) {
+        impl->ApplyWindowMaterial(dark);
+    }
 }
 
 void Compositor::Resize(int dx, int dy) {
@@ -328,7 +354,7 @@ void Compositor::BeginFrame(ID2D1DeviceContext** ctxOut) {
     }
 }
 
-void Compositor::PaintDib(HBITMAP hbmp, const Rect& dest) {
+void Compositor::PaintDib(HBITMAP hbmp, const Rect& dest, float opacity) {
     if (!IsReady() || !hbmp || dest.IsEmpty()) {
         return;
     }
@@ -362,7 +388,7 @@ void Compositor::PaintDib(HBITMAP hbmp, const Rect& dest) {
         return;
     }
     D2D1_RECT_F r = D2D1::RectF((float)dest.x, (float)dest.y, (float)dest.Right(), (float)dest.Bottom());
-    impl->d2dCtx->DrawBitmap(impl->dibBitmap.Get(), r, 1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+    impl->d2dCtx->DrawBitmap(impl->dibBitmap.Get(), r, opacity, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
 }
 
 void Compositor::EndFrame() {

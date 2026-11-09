@@ -19,6 +19,14 @@
 
 struct ID2D1DeviceContext;
 
+// WiniPDF: con el compositor las ventanas hijas (toolbar, pestañas) no se
+// componen solas. Estas dos funciones las pintan fuera de pantalla y las
+// presentan desde el frame. Viven en SumatraPDF.cpp.
+bool CompositorOwnsHost(HWND child);
+bool CompositorCaptureHost(HWND child, HDC srcDc, const Rect& rc);
+// Windows 11 22H2+ es el minimo para el backdrop de DWM (Mica).
+bool CompositorIsSupported();
+
 struct Compositor {
     bool Create(HWND hwnd);
     void Destroy();
@@ -26,8 +34,10 @@ struct Compositor {
     bool IsReady() const;
     void BeginFrame(ID2D1DeviceContext** ctxOut);
     void EndFrame();
+    // Reaplica el material de DWM; debe llamarse con la ventana ya visible.
+    void ApplyMaterial(bool dark);
     // Pinta un DIB de 32 bits (lo que ya produce DoubleBuffer) en el frame actual.
-    void PaintDib(HBITMAP hbmp, const Rect& dest);
+    void PaintDib(HBITMAP hbmp, const Rect& dest, float opacity = 1.0f);
 
     struct Impl;
     Impl* impl = nullptr;

@@ -17,6 +17,7 @@
 #include "Commands.h"
 #include "SvgIcons.h"
 #include "gui/win/TabsCtrl.h"
+#include "gui/Compositor.h"
 #include "Theme.h"
 
 // Forward declaration - defined in MainWindow.cpp
@@ -1143,7 +1144,11 @@ LRESULT TabsCtrl::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (clientRc.IsEmpty()) {
                 return 0;
             }
-            HDC hdc = GetDC(hwnd);
+            // WiniPDF: con el compositor la tira se pinta en un DIB y el frame
+            // la presenta; la ventana no tiene superficie visible.
+            bool comp = CompositorOwnsHost(hwnd);
+            DoubleBuffer compBuf(hwnd, comp ? clientRc : Rect());
+            HDC hdc = comp ? compBuf.GetDC() : GetDC(hwnd);
             // WiniPDF: the strip is a surface one level above the canvas, so the
             // chrome band reads as a layer instead of melting into the window.
             // The backdrop is the blurred wallpaper behind the window, tinted
@@ -1171,7 +1176,11 @@ LRESULT TabsCtrl::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     HdcFillRect(hdc, clientRc, bgCol);
                 }
             }
-            ReleaseDC(hwnd, hdc);
+            if (comp) {
+                CompositorCaptureHost(hwnd, hdc, clientRc);
+            } else {
+                ReleaseDC(hwnd, hdc);
+            }
             return 0;
         }
 

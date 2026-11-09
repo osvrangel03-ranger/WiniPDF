@@ -2,6 +2,7 @@
    License: GPLv3 */
 
 struct DoubleBuffer;
+struct Compositor;
 struct Edit;
 struct WebviewWnd;
 struct LinkHandler;
@@ -189,6 +190,9 @@ struct MainWindow {
 
     HWND hwndFrame = nullptr;
     HWND hwndCanvas = nullptr;
+    // WiniPDF: ventana compuesta (D3D11 + DirectComposition). Null = camino clasico.
+    Compositor* compositor = nullptr;
+    DoubleBuffer* compBuffer = nullptr;
     // ShowScrollBar sends WM_SIZE; ignore it until UpdateScrollbars finishes (issue #5969)
     bool suppressCanvasSizeUpdate = false;
 

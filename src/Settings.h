@@ -931,9 +931,9 @@ struct GlobalPrefs {
     // 22H2+; app chrome must paint transparency (currently opaque - enable
     // only for testing).
     bool useMica;
-    // EXPERIMENTAL, OFF by default: paint the window through D3D11 and
-    // DirectComposition so DWM's Mica shows behind the chrome. Requires
-    // Windows 11 22H2+ and the document canvas presented as a bitmap.
+    // Paint the window through D3D11 and DirectComposition so DWM's Mica
+    // shows behind the chrome. Requires Windows 11 22H2+; falls back to
+    // the classic path elsewhere or if the engine can't start.
     bool useCompositor;
     // if both the favorites and the bookmarks part of the sidebar are
     // visible, this is the height of the bookmarks (table of contents)
@@ -1967,7 +1967,7 @@ static const FieldInfo gGlobalPrefsFields[] = {
     {offsetof(GlobalPrefs, lastDarkTheme), SettingType::String, (intptr_t)"", true},
     {offsetof(GlobalPrefs, documentColorsFollowTheme), SettingType::String, (intptr_t)"off"},
     {offsetof(GlobalPrefs, useMica), SettingType::Bool, false},
-    {offsetof(GlobalPrefs, useCompositor), SettingType::Bool, false},
+    {offsetof(GlobalPrefs, useCompositor), SettingType::Bool, true},
     {offsetof(GlobalPrefs, tocDy), SettingType::Int, 0, true},
     {offsetof(GlobalPrefs, toolbarCustomLayout), SettingType::String, (intptr_t)""},
     {offsetof(GlobalPrefs, toolbarShowReadAloud), SettingType::Bool, false},
@@ -2150,18 +2150,18 @@ static const StructInfo gGlobalPrefsInfo = {
     "all three values. Shift+I (Invert Colors) is separate: it swaps the page colors for the session whatever this is "
     "set to\0EXPERIMENTAL, OFF by default: enable Windows 11 Mica backdrop (DWMWA_SYSTEMBACKDROP_TYPE) via "
     "darkmodelib. Requires Windows 11 22H2+; app chrome must paint transparency (currently opaque - enable only for "
-    "testing).\0EXPERIMENTAL, OFF by default: paint the window through D3D11 and DirectComposition so DWM's Mica shows "
-    "behind the chrome. Requires Windows 11 22H2+ and the document canvas presented as a bitmap.\0if both the "
-    "favorites and the bookmarks part of the sidebar are visible, this is the height of the bookmarks (table of "
-    "contents) part, in screen pixels\0the toolbar's built-in buttons, in the order you want them, e.g. CmdOpenFile "
-    "CmdPrint PageInfo | CmdFindFirst. Leave a button out to hide it. | is a separator and PageInfo is the page number "
-    "box. Empty (the default) means the standard layout. Buttons you added yourself (see Shortcuts) still come "
-    "last\0if true, the toolbar has a Read Aloud button (with a drop-down for voice, speed and what to read). Read "
-    "Aloud is still reachable from the Read Aloud menu when this is false\0size of the toolbar icons in pixels at 100% "
-    "display scaling (8-64); the toolbar itself is a few pixels taller\0font name for bookmarks and favorites tree "
-    "views. automatic means Windows default\0font size for bookmarks and favorites tree views, in pixels; 0 means the "
-    "Windows default. Not scaled by the display scaling\0overrides the font size used for menus, toolbar and dialogs, "
-    "in pixels; 0 means the Windows default. Not scaled by the display scaling\0if true, render MuPDF-based documents "
+    "testing).\0Paint the window through D3D11 and DirectComposition so DWM's Mica shows behind the chrome. Requires "
+    "Windows 11 22H2+; falls back to the classic path elsewhere or if the engine can't start.\0if both the favorites "
+    "and the bookmarks part of the sidebar are visible, this is the height of the bookmarks (table of contents) part, "
+    "in screen pixels\0the toolbar's built-in buttons, in the order you want them, e.g. CmdOpenFile CmdPrint PageInfo "
+    "| CmdFindFirst. Leave a button out to hide it. | is a separator and PageInfo is the page number box. Empty (the "
+    "default) means the standard layout. Buttons you added yourself (see Shortcuts) still come last\0if true, the "
+    "toolbar has a Read Aloud button (with a drop-down for voice, speed and what to read). Read Aloud is still "
+    "reachable from the Read Aloud menu when this is false\0size of the toolbar icons in pixels at 100% display "
+    "scaling (8-64); the toolbar itself is a few pixels taller\0font name for bookmarks and favorites tree views. "
+    "automatic means Windows default\0font size for bookmarks and favorites tree views, in pixels; 0 means the Windows "
+    "default. Not scaled by the display scaling\0overrides the font size used for menus, toolbar and dialogs, in "
+    "pixels; 0 means the Windows default. Not scaled by the display scaling\0if true, render MuPDF-based documents "
     "(PDF, XPS, DjVu, EPUB etc.) without anti-aliasing, giving sharper but jagged edges\0CAD/engineering PDF line "
     "rendering: off, auto (enhance if a CAD drawing is detected) or on\0if true, disables auto-linking of URLs and "
     "email addresses found in PDF text\0if true, use the Windows system colors for the document background and text. "

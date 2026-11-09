@@ -30,6 +30,12 @@
 
 #include "gui/PlatformFont.h"
 #include "gui/Gfx.h"
+#include "gui/Compositor.h"
+
+// El proyecto compila como Windows 7; el estilo existe desde Windows 8.
+#ifndef WS_EX_NOREDIRECTIONBITMAP
+#define WS_EX_NOREDIRECTIONBITMAP 0x00200000L
+#endif
 #include "gui/VirtCtrl.h"
 #include "gui/win/TabsCtrl.h"
 
@@ -3163,8 +3169,14 @@ static MainWindow* CreateMainWindow() {
     int dx = windowPos.dx;
     int dy = windowPos.dy;
     HINSTANCE h = GetModuleHandle(nullptr);
-    HWND hwndFrame =
-        CreateWindowExW(WS_EX_APPWINDOW, clsName.s, title.s, style, x, y, dx, dy, nullptr, nullptr, h, nullptr);
+    // WiniPDF: con el compositor la ventana no tiene superficie GDI; el chrome y
+    // la pagina se presentan por DirectComposition y DWM pone Mica detras.
+    bool wantCompositor = gGlobalPrefs->useCompositor && !IsRunningOnWine() && CompositorIsSupported();
+    DWORD exStyle = WS_EX_APPWINDOW;
+    if (wantCompositor) {
+        exStyle |= WS_EX_NOREDIRECTIONBITMAP;
+    }
+    HWND hwndFrame = CreateWindowExW(exStyle, clsName.s, title.s, style, x, y, dx, dy, nullptr, nullptr, h, nullptr);
     if (!hwndFrame) {
         return nullptr;
     }
@@ -3202,6 +3214,19 @@ static MainWindow* CreateMainWindow() {
     // hide scrollbars to avoid showing/hiding on empty window
     if (!ScrollbarsAreHidden() && !ScrollbarsUseOverlay()) {
         ShowScrollBar(win->hwndCanvas, SB_BOTH, FALSE);
+    }
+
+    if (wantCompositor) {
+        win->compositor = new Compositor();
+        if (!win->compositor->Create(hwndFrame)) {
+            // sin motor no hay superficie: devolver el estilo y seguir clasico
+            delete win->compositor;
+            win->compositor = nullptr;
+            LONG_PTR ex = GetWindowLongPtrW(hwndFrame, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwndFrame, GWL_EXSTYLE, ex & ~WS_EX_NOREDIRECTIONBITMAP);
+            SetWindowPos(hwndFrame, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
+            logf("Compositor: no disponible, se usa el camino clasico\n");
+        }
     }
 
     ReportIf(win->menu);
@@ -3287,11 +3312,82 @@ static MainWindow* CreateMainWindow() {
     return win;
 }
 
+// WiniPDF: ventanas hijas (toolbar, pestanas) pintadas fuera de pantalla.
+// Con WS_EX_NOREDIRECTIONBITMAP los hijos no se componen sobre el swapchain,
+// asi que el frame guarda su ultimo bitmap y lo presenta el mismo.
+struct CompositedChild {
+    HWND hwnd = nullptr;
+    HBITMAP bmp = nullptr;
+    int dx = 0;
+    int dy = 0;
+};
+static Vec<CompositedChild> gCompositedChildren;
+
+static MainWindow* MainWindowForChild(HWND child) {
+    HWND root = GetAncestor(child, GA_ROOT);
+    if (!root) {
+        return nullptr;
+    }
+    return FindMainWindowByHwnd(root);
+}
+
+bool CompositorOwnsHost(HWND child) {
+    MainWindow* win = MainWindowForChild(child);
+    return win && win->compositor && win->compositor->IsReady();
+}
+
+bool CompositorCaptureHost(HWND child, HDC srcDc, const Rect& rc) {
+    MainWindow* win = MainWindowForChild(child);
+    if (!win || !win->compositor || !win->compositor->IsReady()) {
+        return false;
+    }
+    if (rc.IsEmpty()) {
+        return true;
+    }
+    int idx = -1;
+    for (int i = 0; i < len(gCompositedChildren); i++) {
+        if (gCompositedChildren[i].hwnd == child) {
+            idx = i;
+            break;
+        }
+    }
+    if (idx < 0) {
+        CompositedChild c;
+        c.hwnd = child;
+        gCompositedChildren.Append(c);
+        idx = len(gCompositedChildren) - 1;
+    }
+    CompositedChild& c = gCompositedChildren[idx];
+    if (!c.bmp || c.dx != rc.dx || c.dy != rc.dy) {
+        if (c.bmp) {
+            DeleteObject(c.bmp);
+        }
+        c.bmp = CreateMemoryBitmap({rc.dx, rc.dy});
+        c.dx = rc.dx;
+        c.dy = rc.dy;
+    }
+    if (c.bmp) {
+        HDC mem = CreateCompatibleDC(srcDc);
+        HGDIOBJ old = SelectObject(mem, c.bmp);
+        BitBlt(mem, 0, 0, rc.dx, rc.dy, srcDc, 0, 0, SRCCOPY);
+        SelectObject(mem, old);
+        DeleteDC(mem);
+    }
+    HwndInvalidate(win->hwndFrame);
+    return true;
+}
+
 void ShowMainWindow(MainWindow* win, int windowState) {
     if (WIN_STATE_FULLSCREEN == windowState || WIN_STATE_MAXIMIZED == windowState) {
         ShowWindow(win->hwndFrame, SW_MAXIMIZE);
     } else {
         ShowWindow(win->hwndFrame, SW_SHOW);
+    }
+
+    // DWM ignora el backdrop si se pide con la ventana oculta: hay que
+    // aplicarlo despues de ShowWindow para que Mica quede detras del chrome.
+    if (win->compositor) {
+        win->compositor->ApplyMaterial(!IsLightColor(ThemeWindowBackgroundColor()));
     }
 
     // a hidden frame's GetDpiForWindow() can still be the primary-monitor
@@ -3475,6 +3571,9 @@ void UpdateAfterThemeChange() {
         DarkModeApplyToFrameAfterThemeChange(win);
         UpdateWindowFrameBorderColor(win);
         SetTitleBarDarkMode(win->hwndFrame, !IsLightColor(ThemeWindowBackgroundColor()));
+        if (win->compositor) {
+            win->compositor->ApplyMaterial(!IsLightColor(ThemeWindowBackgroundColor()));
+        }
         // TODO: this only rerenders canvas, not frame, even with
         // includingNonClientArea == true.
         MainWindowRerender(win, true);
@@ -12852,11 +12951,47 @@ static LRESULT CustomCaptionFrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
 
         case WM_PAINT: {
             if (win->isFullScreen || win->presentation) {
+                // WiniPDF: en fullscreen el frame no pinta; con el compositor hay
+                // que presentar el canvas o la ventana queda sin superficie.
+                if (win->compositor && win->compositor->IsReady()) {
+                    PAINTSTRUCT ps;
+                    BeginPaint(hwnd, &ps);
+                    win->compositor->BeginFrame(nullptr);
+                    if (win->buffer) {
+                        Rect clientAll = HwndClientRect(hwnd);
+                        win->compositor->PaintDib(win->buffer->doubleBuffer, clientAll, 1.0f);
+                    }
+                    win->compositor->EndFrame();
+                    EndPaint(hwnd, &ps);
+                    *callDef = false;
+                    return 0;
+                }
                 break; // no custom caption painting in fullscreen
             }
             PAINTSTRUCT ps;
-            HDC hdc = BeginPaint(hwnd, &ps);
+            HDC hdcScreen = BeginPaint(hwnd, &ps);
             LogRedraw(StrL("WM_PAINT"), hwnd, &ps.rcPaint);
+
+            bool comp = win->compositor && win->compositor->IsReady();
+            Rect client = HwndClientRect(hwnd);
+            if (comp) {
+                bool sizeChanged =
+                    !win->compBuffer || win->compBuffer->rect.dx != client.dx || win->compBuffer->rect.dy != client.dy;
+                if (sizeChanged) {
+                    delete win->compBuffer;
+                    win->compBuffer = new DoubleBuffer(hwnd, client);
+                }
+            }
+            HDC hdc = comp && win->compBuffer ? win->compBuffer->GetDC() : hdcScreen;
+            Rect rcPaint = comp ? client : ToRect(ps.rcPaint);
+            if (comp) {
+                // el DIB se pinta entero: lo que no cubra el chrome queda del
+                // color del tema y se mezcla con Mica al presentar
+                RECT rcAll = ToRECT(client);
+                HBRUSH brBg = CreateSolidBrush(ThemeWindowBackgroundColor());
+                FillRect(hdc, &rcAll, brBg);
+                DeleteObject(brBg);
+            }
 
             Rect cr = win->captionRect;
             // span the full client width so the right frame-border column is painted
@@ -12888,19 +13023,52 @@ static LRESULT CustomCaptionFrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
                 RECT rcCaption = ToRECT(captionArea);
                 ExcludeClipRect(hdc, rcCaption.left, rcCaption.top, rcCaption.right, rcCaption.bottom);
                 HBRUSH brBorder = CreateSolidBrush(ThemeControlBackgroundColor());
-                HdcFillRect(hdc, ToRect(ps.rcPaint), brBorder);
+                HdcFillRect(hdc, rcPaint, brBorder);
                 DeleteObject(brBorder);
             }
             // the splitters are virtual controls of this window
             if (win->frameRoot) {
                 GfxHdc gfx(hdc);
-                win->frameRoot->Paint(&gfx, ToRect(ps.rcPaint));
+                win->frameRoot->Paint(&gfx, rcPaint);
+            }
+
+            if (comp) {
+                Rect cv = HwndWindowRect(win->hwndCanvas);
+                POINT pt = {cv.x, cv.y};
+                ScreenToClient(hwnd, &pt);
+                Rect canvasRc = {pt.x, pt.y, cv.dx, cv.dy};
+                win->compositor->BeginFrame(nullptr);
+                if (win->compBuffer) {
+                    win->compositor->PaintDib(win->compBuffer->doubleBuffer, client, 0.92f);
+                }
+                if (win->buffer && !canvasRc.IsEmpty()) {
+                    win->compositor->PaintDib(win->buffer->doubleBuffer, canvasRc, 1.0f);
+                }
+                for (int i = 0; i < len(gCompositedChildren); i++) {
+                    CompositedChild& ch = gCompositedChildren[i];
+                    if (!ch.bmp || !HwndIsVisible(ch.hwnd)) {
+                        continue;
+                    }
+                    Rect wr = HwndWindowRect(ch.hwnd);
+                    POINT cp = {wr.x, wr.y};
+                    ScreenToClient(hwnd, &cp);
+                    Rect dst = {cp.x, cp.y, ch.dx, ch.dy};
+                    win->compositor->PaintDib(ch.bmp, dst, 1.0f);
+                }
+                win->compositor->EndFrame();
             }
 
             EndPaint(hwnd, &ps);
             *callDef = false;
             return 0;
         }
+
+        case WM_SHOWWINDOW:
+            // DWM pierde el backdrop al volver a mostrar la ventana
+            if (wp && win->compositor) {
+                win->compositor->ApplyMaterial(!IsLightColor(ThemeWindowBackgroundColor()));
+            }
+            break;
 
         case WM_NCACTIVATE:
             for (int i = CB_BTN_FIRST; i < CB_BTN_COUNT; i++) {
@@ -14224,6 +14392,10 @@ LRESULT CALLBACK WndProcSumatraFrame(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
                 break;
             }
             if (win) {
+                if (win->compositor) {
+                    Rect crAll = HwndClientRect(win->hwndFrame);
+                    win->compositor->Resize(crAll.dx, crAll.dy);
+                }
                 RememberDefaultWindowPosition(win);
                 // WiniPDF: keep the rounded clip in step with the new size
                 UpdateWindowRoundedRegion(win->hwndFrame, true, false);

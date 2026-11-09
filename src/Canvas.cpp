@@ -62,6 +62,7 @@
 #include "Translations.h"
 
 #include "RefHover.h"
+#include "gui/Compositor.h"
 
 // if set instead of trying to render pages we don't have, we simply do nothing
 // this reduces the flickering when going quickly through pages but creates
@@ -3672,6 +3673,7 @@ static void OnPaintDocument(MainWindow* win) {
     auto t = TimeGet();
     PAINTSTRUCT ps;
     HDC hdc = BeginPaint(win->hwndCanvas, &ps);
+    bool comp = win->compositor && win->compositor->IsReady();
     // page is never mirrored, even when the frame is RTL (issue #5326)
     SetLayout(hdc, 0);
 
@@ -3684,13 +3686,22 @@ static void OnPaintDocument(MainWindow* win) {
         // Flush when the focus ring is needed so DrawFocusRect is not XOR'd
         // on top of a stale frame that already had a ring.
         bool showFocus = CanvasShouldShowKeyboardFocus(win);
-        if (!gNoFlickerRender || shouldPaint || showFocus) {
+        if (comp) {
+            // WiniPDF: el canvas no tiene superficie visible; el frame compone
+            // este buffer en su WM_PAINT y lo sube al swapchain
+            HwndInvalidate(win->hwndFrame);
+        } else if (!gNoFlickerRender || shouldPaint || showFocus) {
             win->buffer->Flush(hdc);
         }
     }
-    DrawCanvasKeyboardFocusIfNeeded(win, hdc);
-    // WiniPDF: fundido de apertura, encima de lo ya volcado al cliente.
-    WiniPaintOpenFade(win, hdc);
+    if (!comp) {
+        DrawCanvasKeyboardFocusIfNeeded(win, hdc);
+        // WiniPDF: fundido de apertura, encima de lo ya volcado al cliente.
+        WiniPaintOpenFade(win, hdc);
+    } else {
+        // asegura el primer frame compuesto aunque no hubiera nada que pintar
+        HwndInvalidate(win->hwndFrame);
+    }
 
     EndPaint(win->hwndCanvas, &ps);
     win->ShowFrameRateDur(TimeSinceInMs(t));
