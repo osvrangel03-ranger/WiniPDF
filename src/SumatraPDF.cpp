@@ -776,6 +776,46 @@ static bool WindowHasDocumentLoading(MainWindow* win) {
 
 // update global windowState for next default launch when either
 // no pdf is opened or a document without window dimension information
+// WiniPDF: al abrir un documento en una ventana nueva, ajusta la ventana al
+// tamaño de la primera página (como el Sumatra de siempre): un rectángulo del
+// tamaño del papel en vez de una ventana grande. Solo si no hay posición
+// guardada para ese archivo.
+static void FitWindowToPage(MainWindow* win) {
+    if (!win || !win->AsFixed()) {
+        return;
+    }
+    SizeF page = win->AsFixed()->PageSizeAfterRotation(1);
+    if (page.dx <= 0 || page.dy <= 0) {
+        return;
+    }
+    int dpi = win->frameDpi > 0 ? win->frameDpi : 96;
+    int pageDx = (int)(page.dx * dpi / 72.0 + 0.5);
+    int pageDy = (int)(page.dy * dpi / 72.0 + 0.5);
+    Rect wr = HwndWindowRect(win->hwndFrame);
+    Rect cr = HwndClientRect(win->hwndFrame);
+    int nonClientDx = wr.dx - cr.dx;
+    int nonClientDy = wr.dy - cr.dy;
+    int margin = DpiScale(24);
+    int dx = pageDx + nonClientDx + margin;
+    int dy = pageDy + nonClientDy + margin;
+    Rect work = GetWorkAreaRect(wr, win->hwndFrame);
+    int maxDx = (int)(work.dx * 0.90);
+    int maxDy = (int)(work.dy * 0.90);
+    // conservar la proporcion del papel al recortar: si no, una pagina A4 sale
+    // ancha y baja en vez del rectangulo vertical de Sumatra
+    if (dx > maxDx || dy > maxDy) {
+        double scale = std::min((double)maxDx / dx, (double)maxDy / dy);
+        dx = (int)(dx * scale);
+        dy = (int)(dy * scale);
+    }
+    dx = std::max(dx, DpiScale(420));
+    dy = std::max(dy, DpiScale(360));
+    int x = work.x + (work.dx - dx) / 2;
+    int y = work.y + (work.dy - dy) / 2;
+    Rect r = {x, y, dx, dy};
+    HwndMoveWindow(win->hwndFrame, &r);
+}
+
 void RememberDefaultWindowPosition(MainWindow* win) {
     // ignore spurious WM_SIZE and WM_MOVE messages happening during initialization
     if (!HwndIsVisible(win->hwndFrame)) {
@@ -2524,6 +2564,10 @@ static void ReplaceDocumentInCurrentTab(LoadArgs* args, DocController* ctrl, Fil
             HwndMoveWindow(win->hwndFrame, &rect);
         }
         if (args->showWin) {
+            // WiniPDF: ventana nueva sin posicion guardada -> tamano de pagina
+            if (!fixedWindowPos && args->isNewWindow && showType == SW_NORMAL && (!fs || fs->windowPos.IsEmpty())) {
+                FitWindowToPage(win);
+            }
             // WiniPDF: el marco se crea oculto, pero al mostrarlo Windows pinta
             // el cliente con el brush de clase (blanco) hasta el primer
             // repintado: un destello blanco de varios cientos de ms al abrir.
@@ -13070,6 +13114,15 @@ static LRESULT CustomCaptionFrameProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
             }
             break;
 
+        case WM_EXITSIZEMOVE:
+            // fin del arrastre: ahora sí se ajusta el swapchain al tamaño final
+            if (win && win->compositor) {
+                Rect crAll = HwndClientRect(win->hwndFrame);
+                win->compositor->Resize(crAll.dx, crAll.dy);
+                RedrawWindow(win->hwndFrame, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+            }
+            break;
+
         case WM_NCACTIVATE:
             for (int i = CB_BTN_FIRST; i < CB_BTN_COUNT; i++) {
                 win->captionBtn[i].inactive = wp == FALSE;
@@ -14393,8 +14446,15 @@ LRESULT CALLBACK WndProcSumatraFrame(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) 
             }
             if (win) {
                 if (win->compositor) {
-                    Rect crAll = HwndClientRect(win->hwndFrame);
-                    win->compositor->Resize(crAll.dx, crAll.dy);
+                    // Con DXGI_SCALING_STRETCH el contenido se estira solo; no
+                    // se redimensiona el swapchain en cada paso (ResizeBuffers
+                    // descarta el buffer y se ve negro). Se hace al soltar.
+                    RedrawWindow(win->hwndFrame, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+                    if (wp == SIZE_MAXIMIZED) {
+                        Rect crAll = HwndClientRect(win->hwndFrame);
+                        win->compositor->Resize(crAll.dx, crAll.dy);
+                        RedrawWindow(win->hwndFrame, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+                    }
                 }
                 RememberDefaultWindowPosition(win);
                 // WiniPDF: keep the rounded clip in step with the new size

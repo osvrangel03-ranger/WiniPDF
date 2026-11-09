@@ -130,8 +130,22 @@ bool Compositor::Impl::CreateSwapChain() {
     }
 
     Size size = HwndClientRect(hwnd).Size();
-    dx = size.dx > 0 ? size.dx : 1;
-    dy = size.dy > 0 ? size.dy : 1;
+    // El swapchain se crea del tamano del monitor y solo crece: al
+    // redimensionar nunca queda area sin cubrir (eso era el negro).
+    MONITORINFO mi = {};
+    mi.cbSize = sizeof(mi);
+    HMONITOR mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+    GetMonitorInfoW(mon, &mi);
+    int monDx = mi.rcMonitor.right - mi.rcMonitor.left;
+    int monDy = mi.rcMonitor.bottom - mi.rcMonitor.top;
+    dx = std::max(size.dx, monDx);
+    dy = std::max(size.dy, monDy);
+    if (dx <= 0) {
+        dx = 1;
+    }
+    if (dy <= 0) {
+        dy = 1;
+    }
 
     DXGI_SWAP_CHAIN_DESC1 desc = {};
     desc.Width = (UINT)dx;
@@ -320,18 +334,22 @@ void Compositor::Resize(int dx, int dy) {
     if (!IsReady() || dx <= 0 || dy <= 0) {
         return;
     }
-    if (dx == impl->dx && dy == impl->dy) {
+    // Solo crece: si el buffer ya cubre la ventana no se toca (ResizeBuffers
+    // descarta el contenido y se veria negro).
+    if (dx <= impl->dx && dy <= impl->dy) {
         return;
     }
+    int nw = std::max(dx, impl->dx);
+    int nh = std::max(dy, impl->dy);
     impl->d2dCtx->SetTarget(nullptr);
     impl->targetBitmap.Reset();
-    HRESULT hr = impl->swap->ResizeBuffers(0, (UINT)dx, (UINT)dy, DXGI_FORMAT_UNKNOWN, 0);
+    HRESULT hr = impl->swap->ResizeBuffers(0, (UINT)nw, (UINT)nh, DXGI_FORMAT_UNKNOWN, 0);
     if (FAILED(hr)) {
         logf("Compositor: ResizeBuffers 0x%08x\n", (unsigned)hr);
         return;
     }
-    impl->dx = dx;
-    impl->dy = dy;
+    impl->dx = nw;
+    impl->dy = nh;
     impl->BindTarget();
 }
 

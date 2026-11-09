@@ -343,9 +343,19 @@ void MainWindow::UpdateCanvasSize() {
     // about the change of the canvas size
     delete buffer;
     buffer = new DoubleBuffer(hwndCanvas, canvasRc);
+    // WiniPDF: con el compositor el frame puede presentar este buffer antes de
+    // que el canvas lo pinte; sin inicializar se veia negro. Se deja el color
+    // del tema y se repinta el canvas antes de volver a componer.
+    if (buffer && buffer->hdcBuffer) {
+        HdcFillRect(buffer->GetDC(), canvasRc, ThemeMainWindowBackgroundColor());
+    }
     // WiniPDF: stale buffer left ghost of previous page/home until next WM_PAINT
     // with correct rect — force full canvas repaint immediately
     HwndInvalidate(hwndCanvas);
+    if (compositor && compositor->IsReady()) {
+        UpdateWindow(hwndCanvas);
+        HwndInvalidate(hwndFrame);
+    }
 
     if (IsDocLoaded()) {
         // the display model needs to know the full size (including scroll bars)
