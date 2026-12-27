@@ -122,8 +122,8 @@ constexpr int kInnerPadding = 8;
 
 static const Str kSumatraTxtFont = StrL("Segoe UI");
 constexpr int kSumatraTxtFontSize = 26;
-// WiniPDF: brand mark (amber tile with the W) drawn next to the wordmark
-constexpr int kLogoMarkDx = 34;
+// WiniPDF: brand mark (the app icon) drawn next to the wordmark
+constexpr int kLogoMarkDx = 40;
 constexpr int kLogoMarkGap = 12;
 
 #define LAYOUT_LTR 0
@@ -248,7 +248,7 @@ Size SumatraLogo::GetIdealSize() {
     HWND hwnd = GetHwnd();
     sz.dy += DpiScale(kAboutBoxMarginDy * 2);
     sz.dx += 2 * DpiScale(kInnerPadding);
-    // WiniPDF: brand lockup = amber tile + wordmark
+    // WiniPDF: brand lockup = app icon + wordmark
     sz.dx += DpiScale(kLogoMarkDx) + DpiScale(kLogoMarkGap);
     if (sz.dy < DpiScale(kLogoMarkDx)) {
         sz.dy = DpiScale(kLogoMarkDx);
@@ -256,11 +256,45 @@ Size SumatraLogo::GetIdealSize() {
     return sz;
 }
 
+// WiniPDF: the app icon as a dx x dx pixmap, from the .ico in our resources so the
+// mark always matches the taskbar and title bar icon. Keeps the last size only.
+static Pixmap* GetLogoMarkPixmap(int dx) {
+    static Pixmap* cached = nullptr;
+    if (cached && cached->width == dx) {
+        return cached;
+    }
+    HICON icon = nullptr;
+    WCHAR* id = MAKEINTRESOURCEW(GetAppIconID());
+    // scales down from the next bigger image, LoadImage() might scale up
+    if (FAILED(LoadIconWithScaleDown(GetModuleHandleW(nullptr), id, dx, dx, &icon))) {
+        return nullptr;
+    }
+    Pixmap* px = AllocPixmapDIB(dx, dx);
+    HDC hdc = px ? CreateCompatibleDC(nullptr) : nullptr;
+    if (hdc) {
+        // over a zeroed DIB the icon leaves premultiplied BGRA
+        HGDIOBJ prev = SelectObject(hdc, px->hbmp);
+        DrawIconEx(hdc, 0, 0, icon, dx, dx, 0, nullptr, DI_NORMAL);
+        GdiFlush();
+        SelectObject(hdc, prev);
+        DeleteDC(hdc);
+        px->premultiplied = true;
+        px->hasAlpha = true;
+        FreePixmap(cached);
+        cached = px;
+    } else {
+        FreePixmap(px);
+        px = nullptr;
+    }
+    DestroyIcon(icon);
+    return px;
+}
+
 // WiniPDF: the wordmark used to be "WiniPDF" in Arial Black with one amber
 // shade per letter — the strongest "Win32 demo app" cue left on the home page.
-// Now it is a real lockup: the amber tile from the app icon (a W on amber) plus
-// the name in the UI font and the theme's ink color. The amber lives in the
-// mark, which is what makes it read as a brand instead of a colorful caption.
+// Now it is a real lockup: the app icon plus the name in the UI font and the
+// theme's ink color. The amber lives in the mark, which is what makes it read as
+// a brand instead of a colorful caption.
 void SumatraLogo::Paint(VirtPaintCtx& ctx) {
     Rect r = ctx.bounds;
     Size txtSize = PlatformFontMeasureText(font, StrL(kAppName));
@@ -271,9 +305,7 @@ void SumatraLogo::Paint(VirtPaintCtx& ctx) {
     int y = r.y + ((r.dy - mark) / 2);
 
     Rect rcMark{x, y, mark, mark};
-    ctx.gfx->FillRoundedRect(rcMark, std::max(2, mark * 24 / 100), MkRgb(0xF2, 0xA9, 0x1C));
-    PlatformFont* markFont = GetUserGuiFontEx(StrL("Segoe UI"), std::max(8, (int)(mark * 0.62f)), true, false);
-    ctx.gfx->DrawText(StrL("W"), rcMark, gfxTextCenter | gfxTextVCenter, markFont, MkRgb(0x46, 0x2E, 0x00));
+    ctx.gfx->DrawPixmap(GetLogoMarkPixmap(mark), rcMark);
 
     Rect rcTxt{x + mark + gap, r.y + ((r.dy - txtSize.dy) / 2), txtSize.dx, txtSize.dy};
     ctx.gfx->DrawText(StrL(kAppName), rcTxt, gfxTextLeft | gfxTextVCenter, font, ThemeWindowTextColor());

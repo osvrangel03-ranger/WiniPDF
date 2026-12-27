@@ -4,8 +4,8 @@
 
 **Español** · [English summary](#english)
 
-<h3 align="center"><a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-instalador.exe">⬇ Descargar WiniPDF para Windows (.exe, 27 MB)</a></h3>
-<p align="center"><sub>Windows 10 u 11 de 64 bits · ¿Sin instalar? <a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-portable.zip">Versión portable (.zip, 20 MB)</a> · <a href="#descargar-y-usar">Antes de instalar</a></sub></p>
+<h3 align="center"><a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.3/WiniPDF-0.8.3-instalador.exe">⬇ Descargar WiniPDF para Windows (.exe, 27 MB)</a></h3>
+<p align="center"><sub>Windows 10 u 11 de 64 bits · ¿Sin instalar? <a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.3/WiniPDF-0.8.3-portable.zip">Versión portable (.zip, 20 MB)</a> · <a href="#descargar-y-usar">Antes de instalar</a></sub></p>
 
 Un lector de documentos **rápido y ligero** para Windows, con identidad visual
 propia y la interfaz en español.
@@ -89,11 +89,11 @@ TXT/Markdown** e imágenes (PNG, JPEG, WebP, AVIF, entre otras).
 
 ## Descargar y usar
 
-- **Instalador** ([`WiniPDF-0.8.2-instalador.exe`](https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-instalador.exe), unos 27 MB). Pregunta lo justo:
+- **Instalador** ([`WiniPDF-0.8.3-instalador.exe`](https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.3/WiniPDF-0.8.3-instalador.exe), unos 27 MB). Pregunta lo justo:
   para quién (tú o todos los usuarios), carpeta, tema inicial (Carbón, Ámbar o
   seguir a Windows), accesos directos y si quiere registrar los formatos con su
   icono. **Si ya tienes una versión anterior, desinstálala primero.**
-- **Portable** ([`WiniPDF-0.8.2-portable.zip`](https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-portable.zip), unos 20 MB). Descomprime **todo** el
+- **Portable** ([`WiniPDF-0.8.3-portable.zip`](https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.3/WiniPDF-0.8.3-portable.zip), unos 20 MB). Descomprime **todo** el
   zip en una carpeta y abre `WiniPDF.exe`; necesita las DLL que van a su lado.
 
 Los dos están en [Releases](https://github.com/osvrangel03-ranger/WiniPDF/releases/latest).
@@ -104,7 +104,7 @@ es un error: es el precio de no pagar un certificado de firma. Para comprobar qu
 la descarga es la original, compara su SHA-256 con el de las notas de la release:
 
 ```powershell
-Get-FileHash .\WiniPDF-0.8.2-instalador.exe
+Get-FileHash .\WiniPDF-0.8.3-instalador.exe
 ```
 
 Requisitos: Windows 10 u 11 (64 bits).
@@ -123,7 +123,7 @@ aprovechar un fallo ya corregido allí.
 
 ## Estado del proyecto
 
-**Terminado, sin mantenimiento activo.** La 0.8.2 es la versión final prevista:
+**Terminado, sin mantenimiento activo.** La 0.8.3 es la versión final prevista:
 hace lo que se propuso y no hay más funciones en camino. No se sincroniza con
 SumatraPDF ni hay calendario de actualizaciones, y la app no se actualiza sola.
 

@@ -254,6 +254,14 @@ static bool RegisterForOpenWith(HKEY hkey, Str installedExePath) {
         ok &= LoggedWriteRegStr(hkey, key, StrL("ApplicationName"), StrL(kAppName));
 
         key = str::JoinTemp(progIDKey, StrL("\\DefaultIcon"));
+        // WiniPDF: our installer already set the icon for this format (icons\\<ext>.ico)
+        TempStr instIcon = LoggedReadRegStrTemp(hkey, key, {});
+        if (!instIcon) {
+            instIcon = LoggedReadRegStrTemp(HKEY_LOCAL_MACHINE, key, {});
+        }
+        if (str::Contains(instIcon, StrL("\\icons\\"))) {
+            iconPath = instIcon;
+        }
         ok &= LoggedWriteRegStr(hkey, key, {}, iconPath);
 
         key = str::JoinTemp(progIDKey, StrL("\\shell\\open"));
