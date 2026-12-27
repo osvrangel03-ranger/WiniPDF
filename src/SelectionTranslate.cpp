@@ -692,16 +692,16 @@ static TempStr FindBackendExecutableTemp(AIChatBackend backend) {
 
 static bool IsBackendInstalled(AIChatBackend backend) {
     if (backend == AIChatBackend::Grok) {
-        return IsGrokBuildInstalled();
+        return kWiniAIEnabled && IsGrokBuildInstalled();
     }
     if (backend == AIChatBackend::Claude) {
-        return IsClaudeCodeInstalled();
+        return kWiniAIEnabled && IsClaudeCodeInstalled();
     }
     if (backend == AIChatBackend::Codex) {
-        return IsCodexBuildInstalled();
+        return kWiniAIEnabled && IsCodexBuildInstalled();
     }
     if (backend == AIChatBackend::AntiGravity) {
-        return IsAntiGravityInstalled();
+        return kWiniAIEnabled && IsAntiGravityInstalled();
     }
     return false;
 }

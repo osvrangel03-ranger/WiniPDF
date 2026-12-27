@@ -479,16 +479,16 @@ CommandVisibility GetCommandVisibility(int cmdId, const AppCommandCtx& ctx, Comm
             return CommandVisibility::Hide;
         }
     }
-    if (cmdId == CmdTranslateSelectionWithGrokBuild && !IsGrokBuildInstalled()) {
+    if (cmdId == CmdTranslateSelectionWithGrokBuild && !(kWiniAIEnabled && IsGrokBuildInstalled())) {
         return CommandVisibility::Hide;
     }
-    if (cmdId == CmdTranslateSelectionWithClaudeCode && !IsClaudeCodeInstalled()) {
+    if (cmdId == CmdTranslateSelectionWithClaudeCode && !(kWiniAIEnabled && IsClaudeCodeInstalled())) {
         return CommandVisibility::Hide;
     }
-    if (cmdId == CmdTranslateSelectionWithOpenAICodex && !IsCodexBuildInstalled()) {
+    if (cmdId == CmdTranslateSelectionWithOpenAICodex && !(kWiniAIEnabled && IsCodexBuildInstalled())) {
         return CommandVisibility::Hide;
     }
-    if (cmdId == CmdTranslateSelectionWithAntiGravity && !IsAntiGravityInstalled()) {
+    if (cmdId == CmdTranslateSelectionWithAntiGravity && !(kWiniAIEnabled && IsAntiGravityInstalled())) {
         return CommandVisibility::Hide;
     }
 

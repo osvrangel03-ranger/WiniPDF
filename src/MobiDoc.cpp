@@ -547,7 +547,9 @@ bool MobiDoc::ParseHeader() {
     }
     textEncoding = (int)mobiHdr.textEncoding;
 
-    if (pdbReader->GetRecordCount() > (int)mobiHdr.imageFirstRec) {
+    // compare unsigned: a bogus imageFirstRec of e.g. 0xfffffff0 would pass as
+    // a negative int and index records before the first one
+    if (mobiHdr.imageFirstRec < (u32)pdbReader->GetRecordCount()) {
         imageFirstRec = (int)mobiHdr.imageFirstRec;
         if (0 == imageFirstRec) {
             // I don't think this should ever happen but I've seen it
@@ -556,7 +558,9 @@ bool MobiDoc::ParseHeader() {
             imagesCount = pdbReader->GetRecordCount() - imageFirstRec;
         }
     }
-    if (kPalmDocHeaderLen + (int)mobiHdr.hdrLen > recSize) {
+    // compare unsigned: a hdrLen >= 0x80000000 would pass as a negative int
+    // and the EXTH header would be read far past the end of the record
+    if (mobiHdr.hdrLen > (u32)(recSize - kPalmDocHeaderLen)) {
         logf("MobiHeader too big\n");
         return false;
     }

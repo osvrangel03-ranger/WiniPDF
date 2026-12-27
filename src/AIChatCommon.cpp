@@ -31,7 +31,7 @@
 
 bool IsAIChatAvailable() {
     // the chat UI is a WebView
-    return HasWebView();
+    return kWiniAIEnabled && HasWebView(); // WiniPDF: IA apagada
 }
 
 bool IsAIChatSupportedForFile(Str filePath, Kind engineKind) {

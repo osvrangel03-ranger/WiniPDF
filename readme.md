@@ -26,8 +26,8 @@ proyecto existe gracias a ellos.
 abrir al instante: temas propios, español completo, icono con identidad, barra y
 pestañas con material, página de inicio modernizada.
 
-**No es** un lector "con más funciones". No hay IA, ni edición, ni conversión, ni
-una tienda de extensiones. El motor es el de SumatraPDF y se deja en paz.
+**No es** un lector "con más funciones". No hay IA (la que trae el código de
+SumatraPDF va apagada), ni conversión, ni una tienda de extensiones. El motor es el de SumatraPDF y se deja en paz.
 
 La regla con la que se decide cada cambio: **si resta velocidad o suma peso, no
 entra**. La identidad se construye con acabado, no con funciones.
@@ -37,9 +37,9 @@ entra**. La identidad se construye con acabado, no con funciones.
 > *El ámbar encapsula y deja ver sin alterar. Eso es un PDF.*
 
 El ámbar preserva lo que atrapa durante millones de años: visible, intacto,
-intocable. Exactamente la promesa del formato PDF. El icono es una piedra de
-ámbar estilizada con un pliegue de página; dentro, una hoja con la **W** de
-WiniPDF — preservada, como todo lo que abras con este lector.
+intocable. Exactamente la promesa del formato PDF. El icono es un cubo de
+ámbar; dentro, un documento con la esquina doblada y la etiqueta **WINI**,
+preservado como todo lo que abras con este lector.
 
 El dúo negro + ámbar es además un homenaje a los colores de SumatraPDF.
 
@@ -58,7 +58,7 @@ especial a Sumatra.
 
 Así que la apuesta es la contraria: **conservar el motor y el esqueleto, y
 modernizar la piel con parches pequeños y reversibles**. El valor del fork se mide
-en el tamaño del diff (~2.500 líneas en ~18 archivos). Cada parche está marcado
+en el tamaño del diff (unas 3.000 líneas en 43 archivos de código). Cada parche está marcado
 con `// WiniPDF:` y documentado, para poder reaplicarlo cuando el proyecto se
 sincronice con el upstream.
 
@@ -75,6 +75,7 @@ sincronice con el upstream.
 - **Material en el chrome**: la barra y la banda de pestañas insinúan el fondo
   del escritorio (difuminado y teñido con el tema), y el marco de la ventana va
   redondeado.
+- **Ventana a la medida**: un documento nuevo abre con la proporción de su página.
 - **Detalles de uso**: botón "+" para abrir otro documento en una pestaña nueva,
   página como chip, y las pestañas con cierre al pasar el ratón.
 
@@ -85,36 +86,47 @@ TXT/Markdown** e imágenes (PNG, JPEG, WebP, AVIF, entre otras).
 
 ## Descargar y usar
 
-- **Portable**: baja `WiniPDF.exe` (o el `.zip` con las DLLs) de
-  [Releases](https://github.com/osvrangel03-ranger/WiniPDF/releases/latest) y
-  ejecútalo. No requiere instalación.
-- **Instalador**: `WiniPDF-0.7.0-instalador.exe`. Pregunta lo justo: para quién
-  (tú o todos los usuarios), carpeta, tema inicial (Carbón, Ámbar o seguir a
-  Windows), accesos directos y si quiere registrar los formatos con su icono.
-  Al terminar ofrece abrir la página de Aplicaciones predeterminadas para
-  dejarlo como lector por defecto.
+- **Instalador** (`WiniPDF-0.8.2-instalador.exe`, unos 27 MB). Pregunta lo justo:
+  para quién (tú o todos los usuarios), carpeta, tema inicial (Carbón, Ámbar o
+  seguir a Windows), accesos directos y si quiere registrar los formatos con su
+  icono. **Si ya tienes una versión anterior, desinstálala primero.**
+- **Portable** (`WiniPDF-0.8.2-portable.zip`, unos 20 MB). Descomprime **todo** el
+  zip en una carpeta y abre `WiniPDF.exe`; necesita las DLL que van a su lado.
+
+Los dos están en [Releases](https://github.com/osvrangel03-ranger/WiniPDF/releases/latest).
 
 WiniPDF **no está firmado digitalmente**, así que Windows puede mostrar el aviso
 de SmartScreen la primera vez ("Más información → Ejecutar de todas formas"). No
-es un error: es el precio de no pagar un certificado de firma. Se puede verificar
-el binario con el SHA-256 publicado en cada release.
+es un error: es el precio de no pagar un certificado de firma. Para comprobar que
+la descarga es la original, compara su SHA-256 con el de las notas de la release:
+
+```powershell
+Get-FileHash .\WiniPDF-0.8.2-instalador.exe
+```
 
 Requisitos: Windows 10 u 11 (64 bits).
 
+## Seguridad: qué archivos abrir
+
+El motor de WiniPDF es el de SumatraPDF de **agosto de 2026**, con unos pocos
+arreglos de seguridad posteriores añadidos a mano. No recibe todos los que
+SumatraPDF publica, así que un archivo preparado con mala intención podría
+aprovechar un fallo ya corregido allí.
+
+- Para tus propios documentos, libros y cómics: adelante.
+- Para archivos de origen dudoso (correos inesperados, descargas raras): usa un
+  lector actualizado, como [SumatraPDF](https://www.sumatrapdfreader.org) o tu
+  navegador al día.
+
 ## Estado del proyecto
 
-Beta temprana y usable a diario. Lo que falta, en orden:
+**Terminado, sin mantenimiento activo.** La 0.8.2 es la versión final prevista:
+hace lo que se propuso y no hay más funciones en camino. No se sincroniza con
+SumatraPDF ni hay calendario de actualizaciones, y la app no se actualiza sola.
 
-1. Sincronizar con el upstream (el fork va ~2.700 commits por detrás; faltan
-   correcciones del motor).
-2. Pulido: animaciones de hover, barra de búsqueda flotante, barra de desplazamiento
-   fina y diálogos que crezcan con textos largos.
-3. Vista rápida con la barra espaciadora y modo rápido sin animaciones.
-
-Los fallos y las ideas se reportan en
-[Issues](https://github.com/osvrangel03-ranger/WiniPDF/issues). Si prefieres
-escribir por correo —para sugerir funciones, mandar capturas o lo que sea—:
-**osv.rangel03@gmail.com**.
+El código queda libre para quien quiera seguirlo. Puedes escribir en
+[Issues](https://github.com/osvrangel03-ranger/WiniPDF/issues) o a
+**osv.rangel03@gmail.com**, pero sin compromiso de respuesta ni de arreglo.
 
 ## Créditos
 
@@ -123,7 +135,7 @@ escribir por correo —para sugerir funciones, mandar capturas o lo que sea—:
   (MuPDF y compañía, ver `AUTHORS`).
 - **Identidad, icono y dirección de diseño**: **Osvaldo**
   ([@osvrangel03-ranger](https://github.com/osvrangel03-ranger)).
-- Desarrollo asistido por herramientas de IA de código abierto.
+- Desarrollo asistido por herramientas de IA.
 
 ## Apoya el proyecto
 
@@ -152,7 +164,8 @@ identity and a Spanish-first interface. It is a fork of **SumatraPDF** by
 Krzysztof Kowalczyk and its community; the engine and its speed are entirely
 theirs.
 
-It is **not** a feature-heavy reader: no AI, no editing, no conversion. The fork
+It is **not** a feature-heavy reader: no AI (the one in
+SumatraPDF's code is switched off), no conversion. The fork
 exists to give the app a modern, coherent finish (two themes, complete Spanish,
 icon, rounded chrome with simulated backdrop blur, a modern home page) while
 keeping SumatraPDF's legendary startup speed.
@@ -161,13 +174,17 @@ keeping SumatraPDF's legendary startup speed.
 it with Qt, WinUI, GPUI or WebView2 would mean rewriting half the program, months
 with the product frozen, and losing the speed that makes Sumatra special. The
 choice is to keep the engine and modernize the skin with small, reversible
-patches (~2,500 lines in ~18 files), each marked `// WiniPDF:`.
+patches (about 3,000 lines in 43 source files), each marked `// WiniPDF:`.
 
 **Formats**: PDF, EPUB, MOBI, XPS, DjVu, CHM, CBZ/CBR, FB2, TXT/Markdown and
-images. **Portable** `.exe` (installer planned). Not code-signed: SmartScreen may
-warn on first run.
+images. **Installer** or **portable** `.zip` (extract everything). Not
+code-signed: SmartScreen may warn on first run.
+
+**Status**: finished, not actively maintained. The engine dates from August 2026
+plus a few hand-picked security fixes. For files you don't trust, use an
+up-to-date reader such as [SumatraPDF](https://www.sumatrapdfreader.org).
 
 **Contact**: [issues](https://github.com/osvrangel03-ranger/WiniPDF/issues) or
-osv.rangel03@gmail.com.
+osv.rangel03@gmail.com; no reply or fix is guaranteed.
 
 **License**: GPLv3. **Donations**: GitHub Sponsors only.

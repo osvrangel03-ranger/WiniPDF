@@ -522,6 +522,10 @@ void _uploadDebugReport(Str condStr, Str fileLine, bool isCrash, bool captureCal
         // for non-crashes, don't upload in release builds (too much info)
         shouldUpload = gIsPreReleaseBuild;
     }
+    // WiniPDF: "sin telemetria". El informe se guarda en disco, pero nunca se
+    // envia al servidor de SumatraPDF (ademas, no son fallos de su version).
+    constexpr bool kWiniUploadCrashReports = false;
+    shouldUpload = shouldUpload && kWiniUploadCrashReports;
 
     if (gLocalOnlyCrashHandler) {
         InitializeDbgHelp(false);

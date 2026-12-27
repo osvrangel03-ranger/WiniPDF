@@ -1967,7 +1967,7 @@ static const FieldInfo gGlobalPrefsFields[] = {
     {offsetof(GlobalPrefs, lastDarkTheme), SettingType::String, (intptr_t)"", true},
     {offsetof(GlobalPrefs, documentColorsFollowTheme), SettingType::String, (intptr_t)"off"},
     {offsetof(GlobalPrefs, useMica), SettingType::Bool, false},
-    {offsetof(GlobalPrefs, useCompositor), SettingType::Bool, true},
+    {offsetof(GlobalPrefs, useCompositor), SettingType::Bool, false},
     {offsetof(GlobalPrefs, tocDy), SettingType::Int, 0, true},
     {offsetof(GlobalPrefs, toolbarCustomLayout), SettingType::String, (intptr_t)""},
     {offsetof(GlobalPrefs, toolbarShowReadAloud), SettingType::Bool, false},

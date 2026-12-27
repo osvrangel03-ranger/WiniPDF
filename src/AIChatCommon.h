@@ -126,6 +126,10 @@ struct AIChatProvider {
     bool IsInstalled() { return len(FindExecutableTemp()) > 0; }
 };
 
+// WiniPDF: "No hay IA" (readme). El codigo de upstream se queda, pero apagado:
+// con false desaparecen los chats y "Translate with <IA>" de menus y paleta.
+constexpr bool kWiniAIEnabled = false;
+
 bool IsAIChatAvailable();
 bool IsAIChatSupportedForFile(Str filePath, Kind engineKind = nullptr);
 bool IsAIChatSupportedForTab(WindowTab* tab);

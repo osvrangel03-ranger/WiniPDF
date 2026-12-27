@@ -1401,7 +1401,7 @@ const globalPrefs: Field[] = [
   field(
     "UseCompositor",
     Bool,
-    true,
+    false,
     "Paint the window through D3D11 and DirectComposition so DWM's Mica shows behind the chrome. Requires Windows 11 22H2+; falls back to the classic path elsewhere or if the engine can't start.",
   ).ver("3.7"),
   field(

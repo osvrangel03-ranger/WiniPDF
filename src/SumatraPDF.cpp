@@ -135,7 +135,7 @@ using Gdiplus::SolidBrush;
 
 constexpr const char* kRestrictionsFileName = "sumatrapdfrestrict.ini";
 
-constexpr const char* kSumatraWindowTitle = "SumatraPDF";
+constexpr const char* kSumatraWindowTitle = "WiniPDF";
 constexpr const WCHAR* kSumatraWindowTitleW = L"WiniPDF";
 
 // Text-to-speech/read-aloud helpers are implemented together near the end of this file.
@@ -3215,7 +3215,12 @@ static MainWindow* CreateMainWindow() {
     HINSTANCE h = GetModuleHandle(nullptr);
     // WiniPDF: con el compositor la ventana no tiene superficie GDI; el chrome y
     // la pagina se presentan por DirectComposition y DWM pone Mica detras.
-    bool wantCompositor = gGlobalPrefs->useCompositor && !IsRunningOnWine() && CompositorIsSupported();
+    // Apagado: no dibuja los controles nativos (CHM, marcadores, numero de pagina,
+    // barra de desplazamiento). El flag manda sobre UseCompositor porque la 0.8.0
+    // y la 0.8.1 lo dejaron guardado en true en los ajustes.
+    constexpr bool kWiniCompositorEnabled = false;
+    bool wantCompositor =
+        kWiniCompositorEnabled && gGlobalPrefs->useCompositor && !IsRunningOnWine() && CompositorIsSupported();
     DWORD exStyle = WS_EX_APPWINDOW;
     if (wantCompositor) {
         exStyle |= WS_EX_NOREDIRECTIONBITMAP;
