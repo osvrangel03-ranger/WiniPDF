@@ -32,7 +32,14 @@
 #pragma warning(push)
 #pragma warning(disable:4067)    /* newline for __has_include_next */
 
-#if defined(__clang__) && __has_include_next(<stdatomic.h>)
+/* nested: MSVC 14.52+ rejects __has_include_next even when __clang__ is not defined */
+#if defined(__clang__)
+#  if __has_include_next(<stdatomic.h>)
+#    define DAV1D_USE_CLANG_STDATOMIC
+#  endif
+#endif
+
+#ifdef DAV1D_USE_CLANG_STDATOMIC
    /* use the clang stdatomic.h with clang-cl*/
 #  include_next <stdatomic.h>
 #else /* ! stdatomic.h */

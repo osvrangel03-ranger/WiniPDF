@@ -1205,7 +1205,7 @@ workspace "SumatraPDF"
     setup_base_pch()
     links { "base" }
     links {
-      "gdiplus", "gdi32", "user32", "comctl32", "shlwapi", "Version", "wininet",
+      "gdiplus", "gdi32", "user32", "comctl32", "msimg32", "shlwapi", "Version", "wininet",
       "shcore", "wintrust", "crypt32", "shell32", "ole32", "oleAut32", "uxtheme",
     }
 
