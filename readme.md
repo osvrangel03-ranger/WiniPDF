@@ -2,7 +2,10 @@
 
 <p align="center"><img src=".github/wini-logo-256.png" width="120" alt="WiniPDF"></p>
 
-**Español** · [English summary](#english) · [Descargar](https://github.com/osvrangel03-ranger/WiniPDF/releases/latest)
+**Español** · [English summary](#english)
+
+<h3 align="center"><a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-instalador.exe">⬇ Descargar WiniPDF para Windows (.exe, 27 MB)</a></h3>
+<p align="center"><sub>Windows 10 u 11 de 64 bits · ¿Sin instalar? <a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-portable.zip">Versión portable (.zip, 20 MB)</a> · <a href="#descargar-y-usar">Antes de instalar</a></sub></p>
 
 Un lector de documentos **rápido y ligero** para Windows, con identidad visual
 propia y la interfaz en español.
@@ -86,11 +89,11 @@ TXT/Markdown** e imágenes (PNG, JPEG, WebP, AVIF, entre otras).
 
 ## Descargar y usar
 
-- **Instalador** (`WiniPDF-0.8.2-instalador.exe`, unos 27 MB). Pregunta lo justo:
+- **Instalador** ([`WiniPDF-0.8.2-instalador.exe`](https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-instalador.exe), unos 27 MB). Pregunta lo justo:
   para quién (tú o todos los usuarios), carpeta, tema inicial (Carbón, Ámbar o
   seguir a Windows), accesos directos y si quiere registrar los formatos con su
   icono. **Si ya tienes una versión anterior, desinstálala primero.**
-- **Portable** (`WiniPDF-0.8.2-portable.zip`, unos 20 MB). Descomprime **todo** el
+- **Portable** ([`WiniPDF-0.8.2-portable.zip`](https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.2/WiniPDF-0.8.2-portable.zip), unos 20 MB). Descomprime **todo** el
   zip en una carpeta y abre `WiniPDF.exe`; necesita las DLL que van a su lado.
 
 Los dos están en [Releases](https://github.com/osvrangel03-ranger/WiniPDF/releases/latest).
