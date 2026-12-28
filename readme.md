@@ -6,7 +6,7 @@
 
 <h3 align="center"><a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.3/WiniPDF-0.8.3-instalador.exe">⬇ Descargar WiniPDF para Windows (.exe, 27 MB)</a></h3>
 <p align="center"><sub>Windows 10 u 11 de 64 bits · ¿Sin instalar? <a href="https://github.com/osvrangel03-ranger/WiniPDF/releases/download/v0.8.3/WiniPDF-0.8.3-portable.zip">Versión portable (.zip, 20 MB)</a> · <a href="#descargar-y-usar">Antes de instalar</a></sub></p>
-<p align="center"><sub>📱 ¿En el teléfono? <a href="https://github.com/osvrangel03-ranger/WiniPDF-Android">WiniPDF para Android</a></sub></p>
+<p align="center"><sub>📱 ¿En el teléfono? <a href="https://github.com/osvrangel03-ranger/WiniPDF-Android">WiniPDF para Android</a>: lee PDF, EPUB y cómics, y también crea y edita Word, Excel y PowerPoint</sub></p>
 
 Un lector de documentos **rápido y ligero** para Windows, con identidad visual
 propia y la interfaz en español.
